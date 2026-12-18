@@ -1,4 +1,4 @@
-# Extras on top of the Google Colab runtime.
+# Extras on top of the Google Colab runtime (or a local WSL2/Linux venv).
 #
 # TensorFlow / Keras 3, tensorflow-datasets, numpy (>= 2.0 needed for
 # np.bitwise_count), scipy, scikit-learn, pandas, matplotlib and Pillow are taken
@@ -7,14 +7,14 @@
 # are frozen by the notebook into requirements-lock.txt (pip freeze) on the
 # first real (non-QUICK) run. Commit that file.
 #
-# The pins below were current at the time of writing [VERIFY on first Colab run:
-# if a pin fails to resolve against Colab's numpy/Pillow, take the newest
-# compatible release and log the change in CHANGELOG.md].
-imagehash==4.3.1
-pillow-heif==0.18.0
-gradio==4.44.1
-jupytext==1.16.4
+# Pins = latest releases with wheels for Python 3.12-3.14, checked 2026-12-19.
+# (gradio 4.x / pillow-heif 0.18 failed to install on Python 3.14.)
+imagehash==5.0.3
+pillow-heif==1.9.0
+gradio==6.34.0
+jupytext==1.19.8
 
-# Local, non-Colab use only (tests and the data stage on a laptop):
-#   pip install "numpy>=2.0" scipy scikit-learn pandas matplotlib pillow pytest
-# plus tensorflow>=2.16 (Keras 3) for model code.
+# Local WSL2 / Linux setup (GPU), in addition to the lines above:
+#   TMPDIR=~/piptmp pip install "tensorflow[and-cuda]==2.22.0" tensorflow-datasets==4.9.10 \
+#       scipy scikit-learn pandas matplotlib pillow ipykernel pytest -r requirements.txt
+# (TMPDIR is needed where /tmp is a small RAM disk, e.g. Ubuntu 26.04.)
