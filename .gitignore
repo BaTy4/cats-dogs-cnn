@@ -1,0 +1,42 @@
+# Local stand-ins for Drive / Colab local disk (config.py fallbacks)
+_drive/
+_local/
+
+# QUICK_MODE outputs (smoke tests are never committed)
+data/splits_quick/
+models_quick/
+results_quick/
+
+# Large binaries: caches, predictions, checkpoints, raw data
+*.npy
+*.npz
+*.keras
+*.h5
+*.zip
+PetImages/
+checkpoints/
+backup/
+
+# The demo model lives on Drive; only its metadata is committed
+models/*
+!models/demo_model.json
+!models/README.md
+
+# Raw in-the-wild photos (only the EXIF-stripped JPEGs in data/in_the_wild/ are committed)
+wild_raw/
+*.heic
+*.HEIC
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+*.ipynb
+!notebooks/*.ipynb
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

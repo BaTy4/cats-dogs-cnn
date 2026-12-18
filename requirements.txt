@@ -1,0 +1,20 @@
+# Extras on top of the Google Colab runtime.
+#
+# TensorFlow / Keras 3, tensorflow-datasets, numpy (>= 2.0 needed for
+# np.bitwise_count), scipy, scikit-learn, pandas, matplotlib and Pillow are taken
+# from Colab's preinstalled versions and NOT re-pinned here: re-pinning TF on
+# Colab breaks its CUDA build. The exact versions of every package actually used
+# are frozen by the notebook into requirements-lock.txt (pip freeze) on the
+# first real (non-QUICK) run. Commit that file.
+#
+# The pins below were current at the time of writing [VERIFY on first Colab run:
+# if a pin fails to resolve against Colab's numpy/Pillow, take the newest
+# compatible release and log the change in CHANGELOG.md].
+imagehash==4.3.1
+pillow-heif==0.18.0
+gradio==4.44.1
+jupytext==1.16.4
+
+# Local, non-Colab use only (tests and the data stage on a laptop):
+#   pip install "numpy>=2.0" scipy scikit-learn pandas matplotlib pillow pytest
+# plus tensorflow>=2.16 (Keras 3) for model code.
