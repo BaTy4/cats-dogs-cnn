@@ -28,7 +28,7 @@
 # %% Parameters
 QUICK_MODE = True
 MEMBER = 1
-REPO_URL = "https://github.com/<team>/cats-dogs-cnn.git"   # <- set once
+REPO_URL = "https://github.com/BaTy4/cats-dogs-cnn.git"
 REPO_DIR = "/content/cats-dogs-cnn"
 RUN_DATA_STAGE = True      # download/integrity/dedup/split/cache (Member 1, once)
 RUN_TRAINING = True
