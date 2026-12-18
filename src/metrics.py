@@ -130,8 +130,10 @@ def binary_metrics(y: np.ndarray, p: np.ndarray, logits: np.ndarray | None = Non
     recall = _safe_div(tp, tp + fn)
     specificity = _safe_div(tn, tn + fp)
     npv = _safe_div(tn, tn + fn)
-    f1 = _safe_div(2 * precision * recall, precision + recall)
-    f1_cat = _safe_div(2 * npv * specificity, npv + specificity)
+    # Count form: F1 = 2TP / (2TP + FP + FN). A class that is present but never
+    # predicted gets F1 = 0 (scikit-learn's zero_division=0), not NaN.
+    f1 = _safe_div(2 * tp, 2 * tp + fp + fn)
+    f1_cat = _safe_div(2 * tn, 2 * tn + fn + fp)
     return dict(
         n=len(y), prevalence_dog=float(y.mean()),
         accuracy=_safe_div(tp + tn, len(y)), precision=precision, recall=recall,

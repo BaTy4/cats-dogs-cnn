@@ -261,7 +261,7 @@ def _env_info() -> dict:
 
 def is_done(run_id: str) -> bool:
     """A run is complete iff its result JSON exists."""
-    return _paths(run_id).result.exists()
+    return _paths(run_id)["result"].exists()
 
 
 def _fit(model, data: TrainData, spec: RunSpec, epochs_to: int, initial_epoch: int,

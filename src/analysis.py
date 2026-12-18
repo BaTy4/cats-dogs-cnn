@@ -153,7 +153,8 @@ def run_full_analysis(include_latency: bool = True) -> dict:
     mc = E.mcnemar_table(sel)
     mc.to_csv(C.TAB_DIR / "mcnemar.csv", index=False)
     for r in mc.itertuples():
-        key = "B_vs_A" if "E1" in r.comparison else "B_vs_C"
+        # comparison = "E2 (run) vs E1 (run)" or "... vs E10 (run)"; note "E10" contains "E1"
+        key = "B_vs_C" if " vs E10 (" in r.comparison else "B_vs_A"
         values[f"mcnemar.{key}.{r.dataset}"] = (f"n01={r.n01}, n10={r.n10}, "
                                                 f"p={r.p_value:.2e} ({r.method})")
     if "E2" in sel:

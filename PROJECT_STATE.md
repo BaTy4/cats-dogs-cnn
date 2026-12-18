@@ -1,7 +1,7 @@
 # PROJECT STATE (paste into a new chat to continue)
 
-Stage: 1–8 WRITTEN (code + templates). NOTHING EXECUTED ON COLAB YET.
-Next: Colab QUICK_MODE smoke test → human steps → pre-registration commit → P0 → T1–T6 → freeze → E/D runs.
+Stage: 1–8 WRITTEN. QUICK_MODE smoke test PASSED end to end on 2026-12-19 (local WSL2, RTX 4050, TF 2.22 / Keras 3.16, Python 3.14).
+Next: human steps → pre-registration commit → P0 → T1–T6 → freeze → E/D runs.
 Date: 2026-12-18. Deadline: [INSERT]. Rubric: [INSERT].
 
 ## Locked decisions (unchanged; deviations proposed only as CHANGELOG flags)
@@ -24,7 +24,7 @@ MobileNetV2 numbers are [VERIFY with model.summary()].
 ## Human steps still open (config.py values = None)
 ASIRRA_ZIP_SHA256, DEDUP_TAU, MANIFEST_SHA256, FROZEN_LR, FROZEN_DROPOUT, TAU; label-audit ratings; in-the-wild photos; REPO_URL; team names; pre-registration commit hash.
 
-## Open flags (CHANGELOG.md section A, F1–F30): PROPOSED, need team decision
+## Open flags (CHANGELOG.md section A, F1–F31): PROPOSED, need team decision
 F1 brightness additive vs multiplicative (+ exploratory matched families) | F2 τ rule | F7 δ = 2 epochs for H1a | F10 PyDataset loader | F13 Grad-CAM mask {1,3} | F18 OOD terminology. F22: "Saravanan et al. 2020" not identifiable → not cited.
 
 ## Files
@@ -35,6 +35,7 @@ CHANGELOG.md · README.md · requirements.txt · .gitignore
 
 ## Verification status
 - Local (no TF): py_compile OK for all files; pytest 22/22; data-pipeline integration on synthetic images OK; robustness/H4 integration on fake predictions OK; fill_report OK.
-- TF code (model_architecture, training, evaluation, interpretability, demo) has NOT been executed: the Colab QUICK run is its first execution.
+- TF code executed in the QUICK run: all 15 runs, predictions, robustness, Grad-CAM, stats, demo export. Bugs found and fixed: is_done dict access, McNemar key (E10 contains 'E1'), F1 NaN, eager-mode latency, missing importlib_resources. Colab itself not yet tested.
+- Verified: MobileNetV2 = 2,259,265 params (1,527,681 trainable in phase 2).
 
 MEASURED RESULTS: none [NOT YET MEASURED]

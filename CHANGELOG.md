@@ -41,6 +41,7 @@ Status values: `PROPOSED` (needs a team decision before the first E-run), `ACCEP
 | F28 | CLARIFICATION | Label-audit rater sheets contain only `audit_id` (the file path contains the folder = label). The key file is committed so it survives runtime resets; blindness is enforced by procedure: raters do not open it before both sheets are complete. | Locked: raters must not see the folder label. | — |
 | F29 | CLARIFICATION | Every E/D run checks that the manifest on disk matches `MANIFEST_SHA256` and refuses to start otherwise. | Pre-registration integrity. | — |
 | F30 | CLARIFICATION | In Colab, persistent outputs (splits, in-the-wild set, results, demo model) are written to `DRIVE_ROOT/repo_outputs/` with the repo layout, because `/content` is wiped on reset. Locally they stay in the repo. | Prevents losing hand-labelled tables and the manifest. | — |
+| F31 | CLARIFICATION | F1 uses the count form 2TP/(2TP+FP+FN): a class that is present but never predicted gets F1 = 0 (scikit-learn `zero_division=0`), not NaN. Latency is timed on a `tf.function`-compiled forward pass (graph mode), median of `LATENCY_REPEATS`, including host-device transfer. | Found in the QUICK smoke test: NaN macro-F1 for one-class predictions; eager-mode latency (~85 ms/img) measured Python overhead, not the model. | QUICK run only (no real data) |
 
 ## B. Changes after experiments start
 

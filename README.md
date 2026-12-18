@@ -25,7 +25,7 @@ notebooks/research_experiments.py   the single notebook (jupytext percent format
 tests/                      unit tests (no TensorFlow needed)
 report/                     stage-1 pre-registration, report template, defense Q&A
 slides/slides.md            15-slide plan with speaker notes
-CHANGELOG.md                pre-registration flags F1-F30 + every later change
+CHANGELOG.md                pre-registration flags F1-F31 + every later change
 ```
 
 ## Reproduce in Colab

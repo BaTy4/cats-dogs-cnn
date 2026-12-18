@@ -449,7 +449,7 @@ No vertical flip: upside-down pets are rare and would teach an irrelevant invari
 | B (E2) | 4 (…-256) | ✓ | 390,113 | 960 | 20×20×256 | 38 px | ≈ 0.376 G |
 | E3/E7 (no BN) | 4, bias | – | 388,673 | 0 | 20×20×256 | 38 px | ≈ 0.376 G |
 | E9 | 5 (…-512) | ✓ | 1,572,065 | 1,984 | 10×10×512 | 78 px | ≈ 0.494 G |
-| C (E10) | MobileNetV2 α=1.0 + head | frozen stats | ≈ 2,259,265 `[VERIFY with summary()]` | ≈ 34,112 `[VERIFY]` | 5×5×1280 | – | ≈ 0.15 G `[VERIFY]` |
+| C (E10) | MobileNetV2 α=1.0 + head | frozen stats | 2,259,265 | 731,584 in phase 2 (frozen lower base + BN statistics; 1,527,681 trainable) | 5×5×1280 | – | ≈ 0.15 G `[VERIFY]` |
 
 Example hand calculation (block 4 of B): conv $3\cdot3\cdot128\cdot256 = 294{,}912$; BN $4\cdot256 = 1{,}024$; MACs $20\cdot20\cdot9\cdot128\cdot256 = 117{,}964{,}800$. Blocks 2–4 cost the same MACs because the channels double while the area quarters.
 
@@ -761,7 +761,7 @@ Entries marked `[VERIFY]` must be checked (authors, venue, pages) before submiss
 
 # Appendix A. CHANGELOG
 
-See `CHANGELOG.md`: pre-registered flags F1–F30 and all post-start changes with their validation evidence.
+See `CHANGELOG.md`: pre-registered flags F1–F31 and all post-start changes with their validation evidence.
 
 # Appendix B. Per-seed tables
 

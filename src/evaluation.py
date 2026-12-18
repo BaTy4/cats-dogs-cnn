@@ -345,17 +345,19 @@ def plot_seed_bars(long: pd.DataFrame, metric: str, dataset: str, ckpt: str = "b
 def measure_latency(run_id: str) -> list[dict]:
     """Median per-image latency over C.LATENCY_REPEATS timed repeats (warm-up
     excluded) for each batch size in C.LATENCY_BATCH_SIZES."""
+    import tensorflow as tf
     model = keras.models.load_model(C.CHECKPOINT_DIR / run_id / "best.keras", compile=False)
+    infer = tf.function(lambda t: model(t, training=False))  # graph mode: no eager overhead
     env = T._env_info()
     rows = []
     for bs in C.LATENCY_BATCH_SIZES:
         x = np.random.default_rng(0).integers(0, 256, (bs, C.IMG_SIZE, C.IMG_SIZE, 3)).astype(np.float32)
-        for _ in range(3):                                   # warm-up (graph tracing)
-            np.asarray(model(x, training=False))
+        for _ in range(5):                                   # warm-up (graph tracing, autotune)
+            np.asarray(infer(x))
         times = []
         for _ in range(C.LATENCY_REPEATS):
             t0 = time.perf_counter()
-            np.asarray(model(x, training=False))           # forces device sync
+            np.asarray(infer(x))                           # host->device->host, forces sync
             times.append(time.perf_counter() - t0)
         rows.append(dict(run_id=run_id, batch_size=bs, median_ms_per_batch=1e3 * np.median(times),
                          median_ms_per_image=1e3 * np.median(times) / bs,

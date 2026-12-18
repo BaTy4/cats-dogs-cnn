@@ -13,6 +13,7 @@ imagehash==5.0.3
 pillow-heif==1.9.0
 gradio==6.34.0
 jupytext==1.19.8
+importlib_resources==7.1.0   # needed by tensorflow-datasets builders, not pulled in automatically
 
 # Local WSL2 / Linux setup (GPU), in addition to the lines above:
 #   TMPDIR=~/piptmp pip install "tensorflow[and-cuda]==2.22.0" tensorflow-datasets==4.9.10 \
