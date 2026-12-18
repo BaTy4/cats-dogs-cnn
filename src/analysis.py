@@ -219,6 +219,9 @@ def run_full_analysis(include_latency: bool = True) -> dict:
             values[f"{h}.separation"] = str(r["separation"])
     values["tau"] = f"{C.resolved_tau():.4f}"
     values["e_max"] = str(C.E_MAX)
+    if "n_train_used" in runs:
+        used = runs.loc[runs.stage.isin(["E", "D"]), "n_train_used"].dropna().unique()
+        values["train.n_used"] = ", ".join(str(int(u)) for u in used)
     # Exploratory interaction: drop of E7 vs sum of single-factor drops (test accuracy).
     acc = long[(long.dataset == "test") & (long.ckpt == "best") & (long.variant == "raw")]
     means = acc.groupby("exp_id").accuracy.mean()

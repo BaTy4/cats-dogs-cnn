@@ -203,14 +203,24 @@ def download_asirra(force_extract: bool = False) -> Path:
         raise RuntimeError("Zip SHA-256 mismatch: the source changed. Stop and "
                            "document before continuing.")
     C.RAW_DIR.mkdir(parents=True, exist_ok=True)
-    if force_extract or not (C.RAW_DIR / "PetImages").exists():
+    # A marker records WHAT was extracted: a QUICK subset must never be mistaken
+    # for the full archive (and vice versa) just because PetImages/ exists.
+    marker = C.RAW_DIR / (".extracted_quick" if C.QUICK_MODE else ".extracted_full")
+    other = C.RAW_DIR / (".extracted_full" if C.QUICK_MODE else ".extracted_quick")
+    full_done = (C.RAW_DIR / ".extracted_full").exists()
+    if force_extract or not (marker.exists() or (C.QUICK_MODE and full_done)):
+        if (C.RAW_DIR / "PetImages").exists():
+            shutil.rmtree(C.RAW_DIR / "PetImages")   # partial/unknown extraction
         with zipfile.ZipFile(zip_path) as z:
             members = z.namelist()
             if C.QUICK_MODE:   # smoke test: only the numerically first files per class
                 limit = int(C.QUICK_FILES_PER_CLASS * 1.2)
                 members = [m for m in members if not Path(m).stem.isdigit()
                            or int(Path(m).stem) < limit]
+            print(f"[download] extracting {len(members)} archive members ...")
             z.extractall(C.RAW_DIR, members=members)
+        other.unlink(missing_ok=True)
+        marker.write_text(f"{len(members)} members\n")
     return C.RAW_DIR
 
 
@@ -412,12 +422,15 @@ def dedup_inspection_sample(kept: pd.DataFrame, pairs: pd.DataFrame,
     fig_dir.mkdir(parents=True, exist_ok=True)
     rng = np.random.default_rng(C.DEDUP_INSPECT_SEED)
     sample = []
+    offset = 0   # CSV data-row offset: titles show the CSV LINE number (header = line 1)
     for d in range(C.DEDUP_INSPECT_MAX_DISTANCE + 1):
         sub = pairs[pairs.d == d]
         if len(sub) == 0:
             continue
         take = sub.iloc[rng.permutation(len(sub))[: C.DEDUP_PAIRS_PER_DISTANCE]]
         sample.append(take)
+        first_line = offset + 2
+        offset += len(take)
         n = len(take)
         cols = 4
         rows = int(np.ceil(n / cols))
@@ -425,13 +438,13 @@ def dedup_inspection_sample(kept: pd.DataFrame, pairs: pd.DataFrame,
                                  squeeze=False)
         for ax in axes.ravel():
             ax.axis("off")
-        for ax, (_, r) in zip(axes.ravel(), take.iterrows()):
+        for k, (ax, (_, r)) in enumerate(zip(axes.ravel(), take.iterrows())):
             a = preprocess(raw_root / kept.rel_path.iloc[r.i], 128)
             b = preprocess(raw_root / kept.rel_path.iloc[r.j], 128)
             ax.imshow(np.concatenate([a, b], axis=1))
-            ax.set_title(f"pair {r.i}-{r.j} (d={d})", fontsize=8)
-        fig.suptitle(f"Near-duplicate candidates at Hamming distance {d} "
-                     f"(left/right = pair)")
+            ax.set_title(f"CSV line {first_line + k}  (pair {r.i}-{r.j})", fontsize=9)
+        fig.suptitle(f"Near-duplicate candidates at Hamming distance {d} (left/right = "
+                     f"pair). Same photo -> 1, different photo -> 0 in is_true_duplicate")
         fig.tight_layout()
         fig.savefig(fig_dir / f"distance_{d:02d}.png", dpi=C.FIG_DPI)
         plt.close(fig)
@@ -692,15 +705,33 @@ def load_split(split: str, mmap: bool = False) -> tuple[np.ndarray, np.ndarray, 
     return X, y, index
 
 
-def clean_train_indices(y_train: np.ndarray, n: int | None = None) -> np.ndarray:
-    """Fixed stratified subset of the training set for the clean-train monitor."""
+def train_subset_indices(y_train: np.ndarray) -> np.ndarray:
+    """Images of the train split that are actually trained on.
+
+    ``C.TRAIN_SUBSET_N = None`` -> the whole split. Otherwise a fixed, class-
+    stratified subset (seed ``C.TRAIN_SUBSET_SEED``), identical for every run.
+    Validation and test are never subsampled. Indices refer to the full split.
+    """
     from sklearn.model_selection import train_test_split
-    n = min(n or C.CLEAN_TRAIN_N, len(y_train))
-    if n >= len(y_train):
+    n = C.TRAIN_SUBSET_N
+    if n is None or n >= len(y_train):
         return np.arange(len(y_train))
     idx, _ = train_test_split(np.arange(len(y_train)), train_size=n,
-                              stratify=y_train, random_state=C.CLEAN_TRAIN_SEED)
+                              stratify=y_train, random_state=C.TRAIN_SUBSET_SEED)
     return np.sort(idx)
+
+
+def clean_train_indices(y_train: np.ndarray, n: int | None = None) -> np.ndarray:
+    """Fixed stratified subset of the TRAINED-ON images for the clean-train
+    monitor (indices into the full train split)."""
+    from sklearn.model_selection import train_test_split
+    sub = train_subset_indices(y_train)
+    n = min(n or C.CLEAN_TRAIN_N, len(sub))
+    if n >= len(sub):
+        return sub
+    idx, _ = train_test_split(np.arange(len(sub)), train_size=n,
+                              stratify=y_train[sub], random_state=C.CLEAN_TRAIN_SEED)
+    return np.sort(sub[idx])
 
 
 # ===========================================================================

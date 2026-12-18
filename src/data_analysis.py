@@ -47,28 +47,38 @@ def mode_format_table(full: pd.DataFrame) -> pd.DataFrame:
             .sort_values("n", ascending=False))
 
 
+def _as_bool(s: pd.Series) -> pd.Series:
+    """True/False whether the column holds bools or their CSV text ("True",
+    "False", "1.0", ...); unknown/empty -> NaN. Re-read CSVs store text."""
+    m = {"true": True, "1": True, "1.0": True, "false": False, "0": False, "0.0": False}
+    return s.astype(str).str.strip().str.lower().map(m)
+
+
 def keras_comparison(full: pd.DataFrame) -> pd.DataFrame:
     """Our PIL-based funnel vs the Keras example's JFIF rule and TF decoding."""
     img = full[full.status != "excluded"]
-    kept_integrity = img.drop_reason.isin(["", "cross_class_duplicate_group"])
-    tf_known = pd.to_numeric(img.tf_decodable.replace({"True": 1, "False": 0}),
-                             errors="coerce").notna().any()
+    kept_integrity = img.drop_reason.fillna("").isin(["", "cross_class_duplicate_group"])
+    jfif, tfd, gray = (_as_bool(img[c]) for c in ("keras_jfif_rule", "tf_decodable",
+                                                  "grayscale_source"))
+    tf_known = tfd.notna().any()
+    # EXIF orientation: missing tag is stored as 1; 0 is an invalid value that
+    # exif_transpose ignores, so only 2..8 mean "rotated or mirrored".
+    orient = pd.to_numeric(img.exif_orientation, errors="coerce").fillna(1)
     rows = [
         ("Keras example reported valid images (reference)", C.KERAS_EXAMPLE_REFERENCE_COUNT),
         ("Our image files (non-image files excluded)", len(img)),
         ("Pass our PIL integrity rules", int(kept_integrity.sum())),
-        ("Pass Keras 'JFIF in first bytes' rule (approximation)",
-         int((img.keras_jfif_rule == True).sum())),  # noqa: E712
-        ("tf.io.decode_image succeeds", int((img.tf_decodable == True).sum())),  # noqa: E712
-        ("PIL-kept but fail JFIF rule",
-         int((kept_integrity & (img.keras_jfif_rule == False)).sum())),  # noqa: E712
-        ("PIL-kept but tf.io.decode_image fails",
-         int((kept_integrity & (img.tf_decodable == False)).sum())),  # noqa: E712
+        ("Pass Keras 'JFIF in first bytes' rule (approximation)", int((jfif == True).sum())),  # noqa: E712
+        ("tf.io.decode_image succeeds", int((tfd == True).sum())),  # noqa: E712
+        ("PIL-kept but fail JFIF rule", int((kept_integrity & (jfif == False)).sum())),  # noqa: E712
+        ("PIL-kept but tf.io.decode_image fails", int((kept_integrity & (tfd == False)).sum())),  # noqa: E712
         ("PIL-dropped but tf.io.decode_image succeeds",
-         int((~kept_integrity & (img.tf_decodable == True)).sum())),  # noqa: E712
-        ("EXIF orientation != 1 (kept)",
-         int((kept_integrity & (img.exif_orientation.fillna(1) != 1)).sum())),
-        ("Grayscale source (kept)", int((kept_integrity & (img.grayscale_source == True)).sum())),  # noqa: E712
+         int((~kept_integrity & (tfd == True)).sum())),  # noqa: E712
+        ("EXIF orientation 2-8 (rotated/mirrored, kept)",
+         int((kept_integrity & ~orient.isin([0, 1])).sum())),
+        ("EXIF orientation 0 (invalid, treated as upright, kept)",
+         int((kept_integrity & (orient == 0)).sum())),
+        ("Grayscale source (kept)", int((kept_integrity & (gray == True)).sum())),  # noqa: E712
     ]
     out = pd.DataFrame(rows, columns=["quantity", "count"]).astype({"count": object})
     if not tf_known:   # TensorFlow was not available during inspection

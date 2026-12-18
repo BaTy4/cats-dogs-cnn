@@ -130,8 +130,12 @@ def load_train_data(mmap: bool = False) -> TrainData:
     """Load train/val caches and the fixed clean-train subset."""
     Xtr, ytr, _ = D.load_split("train", mmap=mmap)
     Xva, yva, _ = D.load_split("val", mmap=mmap)
-    idx = D.clean_train_indices(ytr)
-    return TrainData(Xtr, ytr, Xva, yva, np.asarray(Xtr[idx]), ytr[idx])
+    sub = D.train_subset_indices(ytr)                  # all images unless TRAIN_SUBSET_N
+    idx = D.clean_train_indices(ytr)                   # drawn from within `sub`
+    Xtr_used = Xtr if len(sub) == len(ytr) else np.asarray(Xtr[sub])
+    print(f"[data] training on {len(sub)} of {len(ytr)} train images; "
+          f"val {len(yva)}; clean-train monitor {len(idx)}")
+    return TrainData(Xtr_used, ytr[sub], Xva, yva, np.asarray(Xtr[idx]), ytr[idx])
 
 
 def predict_logits(model: keras.Model, X: np.ndarray, batch_size: int = 256,
@@ -292,6 +296,16 @@ def train_run(spec: RunSpec, data: TrainData) -> dict | None:
         if D.manifest_hash() != C.MANIFEST_SHA256:
             raise RuntimeError("data/splits/manifest_v1.csv does not match MANIFEST_SHA256 "
                                "in config.py: the split changed after pre-registration.")
+    # Every tuning/main run must use the same training images (TRAIN_SUBSET_N is
+    # fixed before tuning); refuse to mix runs trained on different subsets.
+    if spec.stage in ("T", "E", "D"):
+        for f in C.RUNS_DIR.glob("*.json"):
+            prev = json.loads(f.read_text())
+            if prev.get("stage") in ("T", "E", "D") and \
+                    prev.get("n_train_used", len(data.X_train)) != len(data.X_train):
+                raise RuntimeError(f"{f.stem} was trained on {prev['n_train_used']} images, "
+                                   f"this run on {len(data.X_train)}: TRAIN_SUBSET_N changed "
+                                   "after tuning. Revert it (CHANGELOG F32).")
     p = _paths(spec.run_id)
     A.set_precision_policy()
     keras.utils.set_random_seed(spec.seed)
@@ -339,6 +353,7 @@ def train_run(spec: RunSpec, data: TrainData) -> dict | None:
         label=cfg.get("label", spec.exp_id),
         cfg=json.dumps({k: v for k, v in cfg.items() if k != "label"}),
         manifest_sha256=D.manifest_hash(), preprocess_version=C.PREPROCESS_VERSION,
+        n_train_used=int(len(data.X_train)), train_subset_n=C.TRAIN_SUBSET_N,
         epochs_planned=spec.epochs, epochs_trained=int(curves.epoch.max()),
         best_epoch=int(best_row.epoch), best_val_bce=float(best_row.val_bce),
         best_val_acc=float(best_row.val_acc), last_val_acc=float(curves.val_acc.iloc[-1]),

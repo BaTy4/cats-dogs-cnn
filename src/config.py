@@ -61,7 +61,7 @@ ASIRRA_URL = ("https://download.microsoft.com/download/3/E/1/"
 ASIRRA_ZIP_NAME = "kagglecatsanddogs_5340.zip"
 # Filled in after the first successful download; afterwards every download is
 # verified against it. [NOT YET MEASURED]
-ASIRRA_ZIP_SHA256: str | None = None
+ASIRRA_ZIP_SHA256: str | None = "b7974bd00a84a99921f36ee4403f089853777b5ae8d151c76a86e64900334af9"  # set 2026-12-19
 DATA_SOURCE: str = "microsoft_zip"   # or "tfds_cats_vs_dogs" (fallback, document!)
 KERAS_EXAMPLE_REFERENCE_COUNT = 23_410  # reference only, never assumed
 
@@ -107,7 +107,7 @@ DEDUP_PRECISION_TARGET = 0.95
 DEDUP_INSPECT_SEED = 1337
 # Set from the inspection table (results/tables/dedup_inspection.csv) BEFORE the
 # split is created. [NOT YET MEASURED]
-DEDUP_TAU: int | None = None
+DEDUP_TAU: int | None = 0  # set 2026-12-19 from dedup_inspection.csv (AI-labelled, CHANGELOG F34)
 DEDUP_TAU_QUICK = 4                   # QUICK_MODE smoke test only
 LARGE_GROUP_INSPECT = 20
 HAMMING_CHUNK = 512
@@ -131,7 +131,7 @@ CLASS_RATIO_TOL = 0.01
 MANIFEST_NAME = "manifest_v1.csv"
 # SHA-256 of data/splits/manifest_v1.csv, written once the split is final.
 # Every run logs it; training refuses to start if the file hash differs.
-MANIFEST_SHA256: str | None = None    # [NOT YET MEASURED]
+MANIFEST_SHA256: str | None = "f5f939bb43947e0f3216d9c96bab0d1f7d01b6b67b48cfd1770855741f86ce3f"  # set 2026-12-19
 
 # ---------------------------------------------------------------------------
 # Seeds
@@ -152,6 +152,11 @@ PILOT_EPOCHS = 3
 E_MAX = 40
 CLEAN_TRAIN_N = 3000
 CLEAN_TRAIN_SEED = 1337
+# Train on a fixed, class-stratified subset of the train split to save compute
+# (CHANGELOG F32). None = all train images. Decide from the P0 budget BEFORE
+# tuning (T1-T6) and never change it afterwards. Val/test are never subsampled.
+TRAIN_SUBSET_N: int | None = None
+TRAIN_SUBSET_SEED = 1337
 LOADER = "pydataset"                  # "pydataset" (default) or "numpy"
 LOADER_WORKERS = 4
 
@@ -301,6 +306,12 @@ def set_quick_mode(enabled: bool = True) -> None:
     can never be mistaken for real results.
     """
     g = globals()
+    if g.get("_QUICK_PATHS_APPLIED") and not enabled:
+        # Paths, seeds and epochs were already switched to QUICK values in this
+        # Python process; turning that back partially would mix real and smoke-test
+        # settings (real flag, QUICK folders and data).
+        raise RuntimeError("QUICK_MODE was True earlier in this kernel. Restart the "
+                           "kernel (Restart button) and run again with QUICK_MODE = False.")
     g["QUICK_MODE"] = enabled
     if not enabled:
         return
@@ -316,6 +327,7 @@ def set_quick_mode(enabled: bool = True) -> None:
     g["FIG_DIR"] = g["RESULTS_DIR"] / "figures"
     g["TAB_DIR"] = g["RESULTS_DIR"] / "tables"
     g["RUNS_CSV"] = g["RESULTS_DIR"] / "runs.csv"
+    g["_QUICK_PATHS_APPLIED"] = True
     g["E_MAX"] = QUICK_EPOCHS
     g["PILOT_EPOCHS"] = 1
     g["TRAIN_SEEDS"] = (42,)
